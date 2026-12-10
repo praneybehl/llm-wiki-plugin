@@ -33,6 +33,14 @@ from collections import Counter, defaultdict
 from datetime import date, datetime
 from pathlib import Path
 
+# See issue #26: force UTF-8 on the output streams so lint reports that
+# print page titles or excerpts survive a Windows cp1252 console.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 
 WIKILINK_RE = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]")
 FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.DOTALL)

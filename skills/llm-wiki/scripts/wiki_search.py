@@ -51,6 +51,17 @@ from collections import Counter, defaultdict
 from datetime import date, datetime
 from pathlib import Path
 
+# Force UTF-8 on stdout/stderr: Windows consoles default to a legacy code
+# page (cp1252), so printing a wiki title or heading with non-ASCII text
+# raises UnicodeEncodeError after the search itself has already succeeded.
+# errors="replace" keeps a console that cannot render a glyph from crashing
+# mid-report. See issue #26.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 
 WIKILINK_RE = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]")
 FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.DOTALL)

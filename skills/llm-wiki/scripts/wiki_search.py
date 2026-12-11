@@ -47,6 +47,7 @@ import os
 import re
 import sqlite3
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from datetime import date, datetime
 from pathlib import Path
@@ -54,7 +55,8 @@ from pathlib import Path
 
 WIKILINK_RE = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]+)?\]\]")
 FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.DOTALL)
-TOKEN_RE = re.compile(r"[a-z0-9]+")
+# Unicode word characters, keeping underscores as separators.
+TOKEN_RE = re.compile(r"[^\W_]+")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 LOCAL_EMBED_MODEL = "BAAI/bge-small-en-v1.5"
 VECTOR_INDEX_SCHEMA = "2"
@@ -92,7 +94,7 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
 
 
 def tokenize(text: str) -> list[str]:
-    return TOKEN_RE.findall(text.lower())
+    return TOKEN_RE.findall(unicodedata.normalize("NFC", text.casefold()))
 
 
 

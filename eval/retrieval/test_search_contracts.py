@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Direct contracts for section splitting in the canonical Python retriever."""
+"""Contracts for section splitting and lexical retrieval in the Python retriever."""
 
 import importlib.util
+import json
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -56,6 +60,50 @@ class SplitSectionsContractTest(unittest.TestCase):
         )
         self.assertIn("## Backtick", sections[1]["text"])
         self.assertIn("### Tilde", sections[1]["text"])
+
+
+class UnicodeLexicalSearchTest(unittest.TestCase):
+    def test_ascii_separators_and_case_are_unchanged(self):
+        self.assertEqual(WIKI_SEARCH.tokenize("HTTP_2 + Cache-v3.0!"), ["http", "2", "cache", "v3", "0"])
+        self.assertEqual(WIKI_SEARCH.tokenize("_ -- !!!"), [])
+
+    def test_tokens_use_unicode_case_and_canonical_normalization(self):
+        self.assertEqual(
+            WIKI_SEARCH.tokenize("CAFE\u0301 Straße СОФИЯ Αθήνα 部署指南"),
+            ["café", "strasse", "софия", "αθήνα", "部署指南"],
+        )
+
+    def test_searches_non_latin_wiki_with_and_without_cached_parses(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            wiki = Path(tmp)
+            (wiki / "sofia.md").write_text(
+                "---\\ntitle: Со́фия\\n---\\n## Адрес\\nОфис в Софии.\\n",
+                encoding="utf-8",
+            )
+            (wiki / "deploy.md").write_text(
+                "---\\ntitle: 部署指南\\n---\\n## 步驟\\n部署指南。\\n",
+                encoding="utf-8",
+            )
+            for query, expected in [
+                ("ОФИС В СОФИИ", "sofia.md"),
+                ("部署指南", "deploy.md"),
+            ]:
+                for granularity in ["page", "section"]:
+                    with self.subTest(query=query, granularity=granularity):
+                        cmd = [
+                            sys.executable, str(SCRIPT), query, "--wiki", str(wiki),
+                            "--granularity", granularity, "--json", "--no-embed",
+                        ]
+                        result = subprocess.run(cmd, capture_output=True, encoding="utf-8", check=True)
+                        self.assertTrue(result.stdout, result.stderr)
+                        payload = json.loads(result.stdout)
+                        self.assertEqual(payload["mode"], "lexical")
+                        self.assertEqual(payload["results"][0]["rel_path"], expected)
+                        for _ in range(2):
+                            cached = subprocess.run(
+                                [*cmd, "--cache"], capture_output=True, encoding="utf-8", check=True,
+                            )
+                            self.assertEqual(json.loads(cached.stdout), payload)
 
 
 if __name__ == "__main__":

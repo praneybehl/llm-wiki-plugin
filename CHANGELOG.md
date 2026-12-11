@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Lexical wiki search now keeps non-ASCII letters and digits instead of discarding them. This works for page and section search without changing the embedding model.
+
 ## [4.0.1] - 2026-10-29
 
 ### Fixed
